@@ -1,0 +1,35 @@
+# 1. Crear red Docker personalizada con subnet fija
+docker network create --driver bridge --subnet 172.25.0.0/24 app_net_arg
+
+# 2. Crear volumen para persistencia de MySQL
+docker volume create mysql_data_arg
+
+# 3. Construir la imagen usando ARG para seleccionar la aplicación
+docker build -f Dockerfile.arg --build-arg APP_TYPE=node -t parcial_app_arg_node .
+# Para construir la versión Python, use:
+# docker build -f Dockerfile.arg --build-arg APP_TYPE=python -t parcial_app_arg_python .
+
+# 4. Iniciar el contenedor de MySQL
+docker run -d \
+  --name mysql_db \
+  --network app_net_arg \
+  --ip 172.25.0.2 \
+  -e MYSQL_ROOT_PASSWORD=root \
+  -v mysql_data_arg:/var/lib/mysql \
+  -v ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro \
+  mysql:8.0
+
+# 5. Iniciar el contenedor de la aplicación seleccionada
+docker run -d \
+  --name app_node_arg \
+  --network app_net_arg \
+  --ip 172.25.0.3 \
+  -p 3000:3000 \
+  parcial_app_arg_node
+# Para ejecutar la versión Python, use:
+# docker run -d \
+#   --name app_python_arg \
+#   --network app_net_arg \
+#   --ip 172.25.0.4 \
+#   -p 5000:5000 \
+#   parcial_app_arg_python

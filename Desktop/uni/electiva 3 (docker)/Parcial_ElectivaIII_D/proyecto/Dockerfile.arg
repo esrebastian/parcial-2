@@ -1,0 +1,20 @@
+ARG APP_TYPE=node
+
+FROM node:20-alpine AS node_builder
+WORKDIR /app
+COPY node/package.json ./node/
+COPY node/app.js ./node/
+RUN cd /app/node && npm install
+
+FROM python:3.12-slim AS python_builder
+WORKDIR /app
+COPY python/requirements.txt ./python/
+COPY python/app.py ./python/
+RUN python3 -m pip install --no-cache-dir -r /app/python/requirements.txt
+
+FROM ${APP_TYPE}_builder AS final
+WORKDIR /app
+COPY --from=${APP_TYPE}_builder /app /app
+ENV APP_TYPE=${APP_TYPE}
+EXPOSE 3000 5000
+CMD ["sh", "-c", "if [ \"$APP_TYPE\" = \"node\" ]; then cd /app/node && node app.js; else cd /app/python && python3 app.py; fi"]
